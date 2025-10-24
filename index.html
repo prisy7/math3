@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desafio Cognitivo</title>
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); min-height:100vh; padding:20px; color:#333; }
+    .container { max-width:800px; margin:0 auto; background:rgba(255,255,255,0.95); border-radius:20px; box-shadow:0 20px 40px rgba(0,0,0,0.3); overflow:hidden; backdrop-filter:blur(10px); }
+    header { background: linear-gradient(135deg,#ff6b6b,#4ecdc4); color:white; padding:30px; text-align:center; }
+    h1 { font-size:2.5rem; margin-bottom:10px; text-shadow:2px 2px 4px rgba(0,0,0,0.3); }
+    .subtitle { font-size:1.2rem; opacity:0.9; }
+    .game-info { display:flex; justify-content:space-around; padding:20px; background:#f8f9fa; border-bottom:3px solid #e9ecef; }
+    .score { font-size:2rem; font-weight:bold; }
+    .round-info { text-align:center; }
+    .round-number { font-size:1.3rem; font-weight:bold; color:#667eea; }
+    .timer { font-size:1.5rem; font-weight:bold; color:#ff6b6b; margin-top:5px; }
+    .game-area { padding:30px; min-height:400px; }
+    .question-section { margin-bottom:20px; }
+    .question { font-size:1.3rem; line-height:1.5; margin-bottom:20px; color:#333; }
+    .options { display:grid; grid-template-columns:1fr; gap:10px; }
+    .option { background:white; border:2px solid #ddd; border-radius:10px; padding:15px; cursor:pointer; transition:all 0.3s ease; text-align:center; font-size:1.1rem; }
+    .option:hover { transform:translateY(-2px); box-shadow:0 5px 15px rgba(0,0,0,0.1); border-color:#764ba2; }
+    .option.selected { font-weight:bold; }
+    .correct-feedback { min-height:40px; padding:15px; border-radius:10px; margin-top:15px; text-align:center; font-weight:bold; background:#e8f5e9; color:#2e7d32; display:none; }
+    .incorrect-feedback { min-height:40px; padding:15px; border-radius:10px; margin-top:15px; text-align:center; font-weight:bold; background:#ffebee; color:#c62828; display:none; }
+    .controls { display:flex; justify-content:center; padding:20px; background:#f8f9fa; border-top:3px solid #e9ecef; gap:20px; }
+    .btn { background:linear-gradient(to right,#667eea,#764ba2); color:white; border:none; padding:15px 30px; border-radius:25px; font-size:1.1rem; cursor:pointer; transition:all 0.3s ease; font-weight:bold; box-shadow:0 4px 15px rgba(0,0,0,0.2); }
+    .btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,0.3); }
+    .btn:disabled { background:#cccccc; cursor:not-allowed; transform:none; box-shadow:none; }
+    .results-screen { display:none; padding:40px; text-align:center; }
+    .progress-bar { width:100%; height:15px; background:#e0e0e0; border-radius:7px; margin:20px 0; overflow:hidden; }
+    .progress { height:100%; background:linear-gradient(to right,#4caf50,#8bc34a); width:0%; transition:width 0.5s ease; }
+    .winner-announcement { font-size:2rem; font-weight:bold; margin:20px 0; padding:20px; border-radius:15px; }
+    .winner { background: linear-gradient(135deg,#4caf50,#81c784); color:white; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>Desafio Cognitivo</h1>
+<div class="subtitle">Teste seu cérebro!</div>
+</header>
+
+<div class="game-info">
+<div class="score">Pontuação: <span id="score">0</span></div>
+<div class="round-info">
+<div class="round-number" id="round-display">Pergunta 1 de 20</div>
+<div class="timer" id="timer">30s</div>
+</div>
+</div>
+
+<div class="progress-bar"><div class="progress" id="progress-bar"></div></div>
+
+<div class="game-area" id="game-area">
+<div class="question-section">
+<div class="question" id="question">Carregando pergunta...</div>
+<div class="options" id="options"></div>
+</div>
+<div class="correct-feedback" id="correct">Correto!</div>
+<div class="incorrect-feedback" id="incorrect">Errado!</div>
+</div>
+
+<div class="controls">
+<button class="btn" id="start-btn">Iniciar</button>
+<button class="btn" id="next-btn" disabled>Próxima</button>
+</div>
+
+<div class="results-screen" id="results-screen">
+<h2>🏆 Resultado Final</h2>
+<div style="font-size:2rem; margin:20px 0;">Pontuação: <span id="final-score">0</span> / 200</div>
+<div class="progress-bar"><div class="progress" id="final-progress"></div></div>
+<div class="winner-announcement" id="winner-announcement"></div>
+<button class="btn" id="restart-btn">Jogar Novamente</button>
+</div>
+</div>
+
+<audio id="audio-correct"><source src="https://freesound.org/data/previews/320/320655_5260870-lq.mp3" type="audio/mpeg"></audio>
+<audio id="audio-wrong"><source src="https://freesound.org/data/previews/256/256113_3263906-lq.mp3" type="audio/mpeg"></audio>
+<audio id="audio-final"><source src="https://freesound.org/data/previews/276/276032_5121236-lq.mp3" type="audio/mpeg"></audio>
+
+<script>
+const questions = [
+    {q:"Qual número continua a sequência: 2,4,6,8,___?",o:["9","10","12","11"],a:1},
+    {q:"Qual é a capital do Brasil?",o:["Rio de Janeiro","Brasília","São Paulo","Salvador"],a:1},
+    {q:"Quantas cores tem o arco-íris?",o:["5","6","7","8"],a:2},
+    {q:"Complete a palavra: P _ L A _ I N _",o:["A,R,E,T","E,A,R,T","O,I,N,E","U,E,R,T"],a:1},
+    {q:"Qual animal é conhecido por sua memória?",o:["Elefante","Cachorro","Gato","Leão"],a:0},
+    {q:"Qual é 5 + 7 × 2?",o:["19","24","17","26"],a:0},
+    {q:"Quantos lados tem um hexágono?",o:["5","6","7","8"],a:1},
+    {q:"O que não é fruta?",o:["Maçã","Banana","Tomate","Cenoura"],a:3},
+    {q:"Qual planeta é o mais próximo do sol?",o:["Terra","Vênus","Mercúrio","Marte"],a:2},
+    {q:"Qual é o oposto de rápido?",o:["Lento","Devagar","Ágil","Veloz"],a:0},
+    {q:"Qual instrumento mede a temperatura?",o:["Barômetro","Termômetro","Higrômetro","Altímetro"],a:1},
+    {q:"Quantas semanas tem um ano?",o:["50","52","48","54"],a:1},
+    {q:"Complete: O céu é ___",o:["Azul","Verde","Vermelho","Amarelo"],a:0},
+    {q:"Qual destes é um mamífero?",o:["Cobra","Tubarão","Golfinho","Galinha"],a:2},
+    {q:"Qual é a próxima figura: círculo, quadrado, círculo, ___?",o:["Triângulo","Quadrado","Círculo","Retângulo"],a:1},
+    {q:"Qual é 9 × 6?",o:["54","56","52","60"],a:0},
+    {q:"Quantos dedos temos nas mãos?",o:["8","10","12","14"],a:1},
+    {q:"Qual é a moeda do Japão?",o:["Yen","Dólar","Euro","Peso"],a:0},
+    {q:"Qual letra completa: B, D, F, ___?",o:["G","H","I","J"],a:1},
+    {q:"Qual animal voa?",o:["Gato","Pato","Cavalo","Elefante"],a:1}
+];
+
+let currentQuestion = 0;
+let score = 0;
+let timeLeft = 30;
+let timerInterval;
+const totalQuestions = questions.length;
+
+const questionEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const scoreEl = document.getElementById('score');
+const roundDisplay = document.getElementById('round-display');
+const timerEl = document.getElementById('timer');
+const correctEl = document.getElementById('correct');
+const incorrectEl = document.getElementById('incorrect');
+const progressBar = document.getElementById('progress-bar');
+const finalProgress = document.getElementById('final-progress');
+
+const startBtn = document.getElementById('start-btn');
+const nextBtn = document.getElementById('next-btn');
+const restartBtn = document.getElementById('restart-btn');
+const resultsScreen = document.getElementById('results-screen');
+const gameArea = document.getElementById('game-area');
+const finalScoreEl = document.getElementById('final-score');
+const winnerAnnouncement = document.getElementById('winner-announcement');
+
+const audioCorrect = document.getElementById('audio-correct');
+const audioWrong = document.getElementById('audio-wrong');
+const audioFinal = document.getElementById('audio-final');
+
+function initGame(){
+    currentQuestion=0;
+    score=0;
+    scoreEl.textContent=score;
+    roundDisplay.textContent=`Pergunta 1 de ${totalQuestions}`;
+    progressBar.style.width='0%';
+    correctEl.style.display='none';
+    incorrectEl.style.display='none';
+    resultsScreen.style.display='none';
+    gameArea.style.display='block';
+    startBtn.disabled=false;
+    nextBtn.disabled=true;
+}
+
+function startQuestion(){
+    timeLeft=30;
+    updateTimer();
+    loadQuestion();
+    startBtn.disabled=true;
+    nextBtn.disabled=true;
+    timerInterval=setInterval(()=>{
+        timeLeft--;
+        updateTimer();
+        if(timeLeft<=0){
+            clearInterval(timerInterval);
+            showFeedback(false);
+        }
+    },1000);
+}
+
+function updateTimer(){
+    timerEl.textContent=`${timeLeft}s`;
+    if(timeLeft<=10) timerEl.style.color='#ff6b6b';
+    else if(timeLeft<=20) timerEl.style.color='#ffa726';
+    else timerEl.style.color='#4ecdc4';
+}
+
+function loadQuestion(){
+    const q=questions[currentQuestion];
+    questionEl.textContent=q.q;
+    optionsEl.innerHTML='';
+    correctEl.style.display='none';
+    incorrectEl.style.display='none';
+    q.o.forEach((opt,i)=>{
+        const optEl=document.createElement('div');
+        optEl.className='option';
+        optEl.textContent=opt;
+        optEl.onclick=()=>selectAnswer(i);
+        optionsEl.appendChild(optEl);
+    });
+}
+
+function selectAnswer(index){
+    clearInterval(timerInterval);
+    const correctIndex=questions[currentQuestion].a;
+    const isCorrect=index===correctIndex;
+    showFeedback(isCorrect);
+}
+
+function showFeedback(correct){
+    if(correct){
+        correctEl.style.display='block';
+        audioCorrect.play();
+        score+=10;
+        scoreEl.textContent=score;
+    } else {
+        incorrectEl.style.display='block';
+        audioWrong.play();
+    }
+    const progress=(currentQuestion+1)/totalQuestions*100;
+    progressBar.style.width=`${progress}%`;
+    nextBtn.disabled=false;
+}
+
+function nextQuestion(){
+    currentQuestion++;
+    if(currentQuestion<totalQuestions){
+        roundDisplay.textContent=`Pergunta ${currentQuestion+1} de ${totalQuestions}`;
+        loadQuestion();
+        timeLeft=30;
+        startQuestion();
+    } else {
+        endGame();
+    }
+}
+
+function endGame(){
+    gameArea.style.display='none';
+    resultsScreen.style.display='block';
+    finalScoreEl.textContent=score;
+    finalProgress.style.width=`${(score/(totalQuestions*10))*100}%`;
+    if(score>=150){
+        winnerAnnouncement.textContent='🎉 Excelente desempenho!';
+        winnerAnnouncement.className='winner-announcement winner';
+        audioFinal.play();
+    } else {
+        winnerAnnouncement.textContent='🏆 Jogo concluído!';
+        winnerAnnouncement.className='winner-announcement';
+    }
+}
+
+startBtn.addEventListener('click',startQuestion);
+nextBtn.addEventListener('click',nextQuestion);
+restartBtn.addEventListener('click',initGame);
+
+initGame();
+</script>
+</body>
+</html>
